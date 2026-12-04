@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Card, Chip, FuelRow, Gauge, StatTile, TextInput } from '../../components';
 import { useCarData } from '../../carData';
 import type { Car, FuelEntry } from '../../models';
+import type { AppSettings } from '../../sheetsApi';
 import { ROUTES } from '../../app/routes';
 
 const ROLLING_WINDOW_SIZE = 5;
@@ -278,7 +279,15 @@ const EmptyFuelEntries = ({ car }: { car: Car }) => {
   );
 };
 
-const ReadyDashboard = ({ car, fuelEntries }: { car: Car; fuelEntries: FuelEntry[] }) => {
+const ReadyDashboard = ({
+  car,
+  fuelEntries,
+  settings,
+}: {
+  car: Car;
+  fuelEntries: FuelEntry[];
+  settings: AppSettings;
+}) => {
   const navigate = useNavigate();
   const chronological = useMemo(() => [...fuelEntries].sort(byRowAscending), [fuelEntries]);
   const newestFirst = useMemo(() => [...chronological].reverse(), [chronological]);
@@ -290,7 +299,15 @@ const ReadyDashboard = ({ car, fuelEntries }: { car: Car; fuelEntries: FuelEntry
   const efficiencies = chronological
     .map((entry) => entry.efficiencyKmPerLiter)
     .filter((value): value is number => value !== undefined);
-  const gaugeRange = efficiencies.length > 0 ? computeGaugeRange(efficiencies) : undefined;
+  const gaugeRange =
+    efficiencies.length > 0
+      ? computeGaugeRange([
+          ...efficiencies,
+          ...[settings.gaugeLowMax, settings.gaugeHighMin].filter(
+            (value): value is number => value !== undefined,
+          ),
+        ])
+      : undefined;
 
   const kmThisYear = computeKmThisYear(chronological);
   const costPer100Km = computeCostPer100Km(chronological);
@@ -313,6 +330,8 @@ const ReadyDashboard = ({ car, fuelEntries }: { car: Car; fuelEntries: FuelEntry
           <>
             <Gauge
               average={rollingAverage}
+              highMin={settings.gaugeHighMin}
+              lowMax={settings.gaugeLowMax}
               max={gaugeRange.max}
               min={gaugeRange.min}
               value={latest.efficiencyKmPerLiter}
@@ -375,7 +394,7 @@ const ReadyDashboard = ({ car, fuelEntries }: { car: Car; fuelEntries: FuelEntry
 };
 
 export const DashboardPage = () => {
-  const { car, createCar, error, fuelEntries, refresh, status } = useCarData();
+  const { car, createCar, error, fuelEntries, refresh, settings, status } = useCarData();
 
   if (status === 'loading' || status === 'idle') return <LoadingState />;
   if (status === 'error')
@@ -383,5 +402,5 @@ export const DashboardPage = () => {
   if (status === 'needs-setup') return <CarSetupForm onCreate={createCar} />;
   if (!car) return <LoadingState />;
   if (fuelEntries.length === 0) return <EmptyFuelEntries car={car} />;
-  return <ReadyDashboard car={car} fuelEntries={fuelEntries} />;
+  return <ReadyDashboard car={car} fuelEntries={fuelEntries} settings={settings} />;
 };

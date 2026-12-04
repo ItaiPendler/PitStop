@@ -212,6 +212,9 @@ tab, writes a known layout **and defines named ranges** it then reads/writes by 
   (the header + data rows). Reads use these; new fill-ups are **appended** below the
   last data row of `FuelLog` (car-info block sits above and is never touched by
   appends).
+- **App settings** live in `D3:E10` (label in D, value in E), beside Car info. Currently:
+  `Gauge: low zone ends at (km/L)` (E4) and `Gauge: high zone starts at (km/L)` (E5).
+  Blank = default (equal thirds). Written from Settings; no schema version bump.
 - **Efficiency column is a Sheet formula** (computed in-sheet, so the app doesn't have
   to). See §7 for the exact formula. First data row's efficiency is blank.
 

@@ -33,6 +33,21 @@ export const CAR_INFO_ROW_LABELS: { key: keyof CarInfoFields; label: string }[] 
   { key: 'initialOdometerKm', label: 'Initial odometer' },
 ];
 
+// App settings live beside Car info in columns D:E, rows 3-10, which the fuel log never uses.
+export const SETTINGS_LABEL_ROW = 3;
+export const SETTINGS_FIRST_ROW = 4;
+export const SETTINGS_LAST_ROW = 10;
+
+export interface AppSettings {
+  gaugeHighMin?: number;
+  gaugeLowMax?: number;
+}
+
+export const SETTINGS_ROW_LABELS: { key: keyof AppSettings; label: string }[] = [
+  { key: 'gaugeLowMax', label: 'Gauge: low zone ends at (km/L)' },
+  { key: 'gaugeHighMin', label: 'Gauge: high zone starts at (km/L)' },
+];
+
 export const FUEL_LOG_HEADER = [
   'Date',
   'Odometer (km)',

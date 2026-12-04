@@ -6,6 +6,8 @@ export interface GaugeProps {
   value: number;
   average?: number;
   className?: string;
+  highMin?: number;
+  lowMax?: number;
   unit?: string;
 }
 
@@ -35,8 +37,29 @@ const arcPath = (r: number, thetaStart: number, thetaEnd: number) => {
   return `M ${start.x} ${start.y} A ${r} ${r} 0 0 1 ${end.x} ${end.y}`;
 };
 
-export const Gauge = ({ average, className, max, min, unit = 'ק״מ לליטר', value }: GaugeProps) => {
+export const Gauge = ({
+  average,
+  className,
+  highMin,
+  lowMax,
+  max,
+  min,
+  unit = 'ק״מ לליטר',
+  value,
+}: GaugeProps) => {
   const needleTip = pointAt(NEEDLE_R, angleForValue(value, min, max));
+
+  const [lowBoundary, highBoundary] = [
+    lowMax ?? min + (max - min) / 3,
+    highMin ?? min + ((max - min) * 2) / 3,
+  ].sort((a, b) => a - b);
+  const lowAngle = angleForValue(lowBoundary, min, max);
+  const highAngle = angleForValue(highBoundary, min, max);
+  const zones = [
+    { className: 'fill-none stroke-tertiary/55', end: lowAngle, start: 180 },
+    { className: 'fill-none stroke-primary/70', end: highAngle, start: lowAngle },
+    { className: 'fill-none stroke-secondary/75', end: 0, start: highAngle },
+  ].filter((zone) => zone.start - zone.end > 0.5);
 
   const avgAngle = average !== undefined ? angleForValue(average, min, max) : undefined;
   const avgInner = avgAngle !== undefined ? pointAt(MARKER_INNER_R, avgAngle) : undefined;
@@ -47,24 +70,15 @@ export const Gauge = ({ average, className, max, min, unit = 'ק״מ לליטר'
   return (
     <div className={cn('mx-auto w-full max-w-80', className)}>
       <svg viewBox="0 0 200 170" className="block w-full overflow-visible">
-        <path
-          d={arcPath(TRACK_R, 180, 120)}
-          className="fill-none stroke-tertiary/55"
-          strokeWidth={14}
-          strokeLinecap="round"
-        />
-        <path
-          d={arcPath(TRACK_R, 120, 60)}
-          className="fill-none stroke-primary/70"
-          strokeWidth={14}
-          strokeLinecap="round"
-        />
-        <path
-          d={arcPath(TRACK_R, 60, 0)}
-          className="fill-none stroke-secondary/75"
-          strokeWidth={14}
-          strokeLinecap="round"
-        />
+        {zones.map((zone) => (
+          <path
+            className={zone.className}
+            d={arcPath(TRACK_R, zone.start, zone.end)}
+            key={zone.className}
+            strokeLinecap="round"
+            strokeWidth={14}
+          />
+        ))}
 
         <text
           x={14}
