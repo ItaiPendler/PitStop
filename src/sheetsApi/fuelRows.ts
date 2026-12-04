@@ -1,5 +1,4 @@
-﻿
-import {
+﻿import {
   FUEL_LOG_FIRST_DATA_ROW,
   quoteSheetTitle,
   serialDateToIso,

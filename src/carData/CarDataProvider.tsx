@@ -6,6 +6,7 @@ import {
   fromFuelLogRow,
   toCarInfoFields,
   toFuelEntryValues,
+  withDerivedEfficiency,
   type Car,
   type FuelEntry,
 } from '../models';
@@ -90,7 +91,7 @@ export const CarDataProvider = ({ children }: { children: ReactNode }) => {
         getFuelLogRows(token, sheet.id, tab.sheetTitle),
       ]);
       setCar(fromCarInfoFields(carInfo, tab.sheetTitle));
-      setFuelEntries(fuelRows.map(fromFuelLogRow));
+      setFuelEntries(withDerivedEfficiency(fuelRows.map(fromFuelLogRow)));
       setStatus('ready');
     } catch (fetchError) {
       setError(
