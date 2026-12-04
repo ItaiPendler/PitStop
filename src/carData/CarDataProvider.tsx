@@ -17,10 +17,13 @@ import {
   bootstrapCarTab,
   deleteFuelRow,
   detectTabSchema,
+  getAppSettings,
   getCarInfo,
   getFuelLogRows,
+  updateAppSettings,
   updateCarInfo,
   updateFuelRow,
+  type AppSettings,
 } from '../sheetsApi';
 import { getSpreadsheetMeta } from '../sheetsApi/restClient';
 import { CarDataContext, type CarDataState, type CarDataStatus } from './context';
@@ -51,6 +54,7 @@ export const CarDataProvider = ({ children }: { children: ReactNode }) => {
   const [status, setStatus] = useState<CarDataStatus>('idle');
   const [car, setCar] = useState<Car>();
   const [fuelEntries, setFuelEntries] = useState<FuelEntry[]>([]);
+  const [settings, setSettings] = useState<AppSettings>({});
   const [error, setError] = useState<string>();
   const currentTabRef = useRef<CurrentTab | undefined>(undefined);
 
@@ -67,6 +71,7 @@ export const CarDataProvider = ({ children }: { children: ReactNode }) => {
       setStatus('idle');
       setCar(undefined);
       setFuelEntries([]);
+      setSettings({});
       setError(undefined);
       return;
     }
@@ -86,11 +91,13 @@ export const CarDataProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
 
-      const [carInfo, fuelRows] = await Promise.all([
+      const [carInfo, fuelRows, appSettings] = await Promise.all([
         getCarInfo(token, sheet.id, tab.sheetTitle),
         getFuelLogRows(token, sheet.id, tab.sheetTitle),
+        getAppSettings(token, sheet.id, tab.sheetTitle),
       ]);
       setCar(fromCarInfoFields(carInfo, tab.sheetTitle));
+      setSettings(appSettings);
       setFuelEntries(withDerivedEfficiency(fuelRows.map(fromFuelLogRow)));
       setStatus('ready');
     } catch (fetchError) {
@@ -204,6 +211,22 @@ export const CarDataProvider = ({ children }: { children: ReactNode }) => {
     [refresh, sheet, withFreshToken],
   );
 
+  const updateSettings = useCallback(
+    async (next: AppSettings) => {
+      const tab = currentTabRef.current;
+      if (!sheet || !tab) throw new Error('לא נמצאה לשונית רכב פעילה.');
+      try {
+        const token = await withFreshToken();
+        await updateAppSettings(token, sheet.id, tab.sheetTitle, next);
+        await refresh();
+      } catch (updateError) {
+        setError(updateError instanceof Error ? updateError.message : 'שגיאה בשמירת ההגדרות.');
+        throw updateError;
+      }
+    },
+    [refresh, sheet, withFreshToken],
+  );
+
   const deleteFuelEntry = useCallback(
     async (row: number) => {
       const tab = currentTabRef.current;
@@ -232,9 +255,11 @@ export const CarDataProvider = ({ children }: { children: ReactNode }) => {
     error,
     fuelEntries,
     refresh,
+    settings,
     status,
     updateCar,
     updateFuelEntry,
+    updateSettings,
   };
 
   return <CarDataContext.Provider value={value}>{children}</CarDataContext.Provider>;

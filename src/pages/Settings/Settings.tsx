@@ -123,14 +123,64 @@ const SettingsSection = ({
 
 export const SettingsPage = () => {
   const { signOut, status } = useAuth();
-  const { car, error: carError, refresh, status: carStatus, updateCar } = useCarData();
+  const {
+    car,
+    error: carError,
+    refresh,
+    settings,
+    status: carStatus,
+    updateCar,
+    updateSettings,
+  } = useCarData();
   const { disconnect, sheet } = useSheet();
   const navigate = useNavigate();
   const [formState, setFormState] = useState<CarFormState>(EMPTY_FORM);
   const [saveState, setSaveState] = useState<'error' | 'idle' | 'saved' | 'saving'>('idle');
   const [saveError, setSaveError] = useState<string>();
+  const [gaugeForm, setGaugeForm] = useState({ highMin: '', lowMax: '' });
+  const [gaugeSaveState, setGaugeSaveState] = useState<'error' | 'idle' | 'saved' | 'saving'>(
+    'idle',
+  );
+  const [gaugeSaveError, setGaugeSaveError] = useState<string>();
 
   const isSignedIn = status === AuthStatus.SignedIn;
+
+  useEffect(() => {
+    // setTimeout keeps these state updates out of the effect flush.
+    const timeoutId = window.setTimeout(() => {
+      setGaugeForm({
+        highMin: settings.gaugeHighMin?.toString() ?? '',
+        lowMax: settings.gaugeLowMax?.toString() ?? '',
+      });
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [settings]);
+
+  const handleGaugeFieldChange =
+    (field: 'highMin' | 'lowMax') => (event: ChangeEvent<HTMLInputElement>) => {
+      setGaugeForm((current) => ({ ...current, [field]: event.target.value }));
+      setGaugeSaveState('idle');
+    };
+
+  const handleGaugeSave = async () => {
+    const lowMax = parseOptionalNumber(gaugeForm.lowMax);
+    const highMin = parseOptionalNumber(gaugeForm.highMin);
+    if (lowMax !== undefined && highMin !== undefined && lowMax >= highMin) {
+      setGaugeSaveError('סוף האזור הנמוך חייב להיות קטן מתחילת האזור הגבוה.');
+      setGaugeSaveState('error');
+      return;
+    }
+
+    setGaugeSaveState('saving');
+    setGaugeSaveError(undefined);
+    try {
+      await updateSettings({ gaugeHighMin: highMin, gaugeLowMax: lowMax });
+      setGaugeSaveState('saved');
+    } catch (saveErr) {
+      setGaugeSaveError(saveErr instanceof Error ? saveErr.message : 'שגיאה בשמירת ההגדרות.');
+      setGaugeSaveState('error');
+    }
+  };
 
   useEffect(() => {
     // setTimeout keeps these state updates out of the effect flush.
@@ -285,6 +335,50 @@ export const SettingsPage = () => {
       <SettingsSection eyebrow="פרטי רכב" title="עריכת פרטי הרכב" variant="hero">
         {renderCarInfoSection()}
       </SettingsSection>
+
+      {carStatus === 'ready' ? (
+        <SettingsSection eyebrow="מד צריכה" title="אזורי המד בדשבורד">
+          <SectionBody>
+            קובע היכן מסתיים האזור הנמוך ואיפה מתחיל הגבוה (בק״מ לליטר). ריק = חלוקה שווה אוטומטית.
+          </SectionBody>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextInput
+              hint="אופציונלי"
+              id="settings-gauge-low-max"
+              label="סוף אזור נמוך"
+              numericKind="decimal"
+              onChange={handleGaugeFieldChange('lowMax')}
+              unit="ק״מ/ל"
+              value={gaugeForm.lowMax}
+            />
+            <TextInput
+              hint="אופציונלי"
+              id="settings-gauge-high-min"
+              label="תחילת אזור גבוה"
+              numericKind="decimal"
+              onChange={handleGaugeFieldChange('highMin')}
+              unit="ק״מ/ל"
+              value={gaugeForm.highMin}
+            />
+          </div>
+          <Button
+            disabled={gaugeSaveState === 'saving'}
+            fullWidth
+            onClick={() => void handleGaugeSave()}
+            type="button"
+          >
+            {gaugeSaveState === 'saving' ? 'שומר…' : 'שמירת אזורים'}
+          </Button>
+          {gaugeSaveState === 'saved' ? (
+            <p className="text-sm leading-6 text-secondary">נשמר.</p>
+          ) : null}
+          {gaugeSaveState === 'error' ? (
+            <p className="text-sm leading-6 text-tertiary">
+              {gaugeSaveError ?? 'שגיאה בשמירת ההגדרות.'}
+            </p>
+          ) : null}
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection eyebrow="טאבים בגיליון" title="מעבר בין רכבים">
         <SectionBody>

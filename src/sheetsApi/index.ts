@@ -10,6 +10,7 @@ export {
   type FuelLogRow,
 } from './fuelRows';
 export { type SheetCellValue } from './restClient';
+export { getAppSettings, updateAppSettings } from './settings';
 export {
   CAR_INFO_ROW_LABELS,
   FUEL_LOG_HEADER,
@@ -17,6 +18,7 @@ export {
   NAMED_RANGE_FUEL_LOG,
   SCHEMA_MARKER_LABEL,
   SCHEMA_VERSION,
+  type AppSettings,
   type CarInfoFields,
   type FuelEntryValues,
 } from './schema';
