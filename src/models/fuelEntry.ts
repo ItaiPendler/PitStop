@@ -22,6 +22,23 @@ export const toFuelEntryValues = (
   totalPrice: entry.totalPrice,
 });
 
+// Sheets without the efficiency formula leave column F blank; derive km/L from the previous fill.
+export const withDerivedEfficiency = (entries: FuelEntry[]): FuelEntry[] => {
+  const byRow = [...entries].sort((a, b) => a.row - b.row);
+  const derived = new Map<number, number>();
+  for (let i = 1; i < byRow.length; i += 1) {
+    const { efficiencyKmPerLiter, liters, odometerKm, row } = byRow[i];
+    const distance = odometerKm - byRow[i - 1].odometerKm;
+    if (efficiencyKmPerLiter === undefined && liters > 0 && distance > 0) {
+      derived.set(row, distance / liters);
+    }
+  }
+  return entries.map((entry) => {
+    const efficiencyKmPerLiter = derived.get(entry.row);
+    return efficiencyKmPerLiter === undefined ? entry : { ...entry, efficiencyKmPerLiter };
+  });
+};
+
 export const fromFuelLogRow = ({ row, values }: FuelLogRow): FuelEntry => ({
   date: parseSheetDate(values.date),
   efficiencyKmPerLiter: values.efficiencyKmPerLiter,
